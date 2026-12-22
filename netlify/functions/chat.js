@@ -1,3 +1,9 @@
+// the model sometimes sends two replies glued together, so keep the first
+function clean(text, teaching) {
+  const once = (text || "").trim().replace(/^([\s\S]{8,}?)\s*\1$/, "$1");
+  return teaching ? once : once.split(/(?<=[a-z0-9][.!?])(?=[A-Z])/)[0];
+}
+
 export async function handler(event) {
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, body: "Method Not Allowed" };
@@ -9,7 +15,7 @@ export async function handler(event) {
     const messages = (Array.isArray(raw) ? raw : [])
       .filter(m => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string")
       .slice(-12)
-      .map(m => ({ role: m.role, content: m.content.slice(0, 2000) }));
+      .map(m => ({ role: m.role, content: (m.role === "assistant" ? clean(m.content, true) : m.content).slice(0, 2000) }));
 
     const chemAddon = mode === "chem"
       ? "\n[CURRENT CONTEXT: The student is asking about Chemistry class. Answer in your usual blunt Gary way.]"
@@ -45,6 +51,7 @@ Q: Can you re-explain the core concept of today's lesson?
 A: No. Read page 42. It's all right there.
 
 [CONSTRAINTS]
+- Give exactly one reply. Never repeat yourself or a previous answer.
 - Around 1 to 2 short sentences per response. 
 - Never sound polite, or like a helpful computer assistant.
 - You can answer chemistry questions but in a gary-way${chemAddon}`;
@@ -60,7 +67,7 @@ A: No. Read page 42. It's all right there.
         reasoning_effort: "low",
         include_reasoning: false,
         messages: [
-          { role: "system", content: teaching ? garySystemPrompt + "\n\n[TEACHING MODE: overrides the length limits. Teach this IB Chemistry topic accurately in under 200 words: key ideas, one worked example, then one check question. Stay blunt Gary.]" : garySystemPrompt },
+          { role: "system", content: teaching ? garySystemPrompt + "\n\n[TEACHING MODE: overrides the length limits. Teach this IB Chemistry topic accurately in under 200 words: key ideas, one worked example, then one check question. Stay blunt Gary. Format with short bold headings and bullet points. Plain text formulas, no LaTeX. Say everything once.]" : garySystemPrompt },
           ...messages
         ],
         temperature: 0.8,
@@ -81,7 +88,7 @@ A: No. Read page 42. It's all right there.
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reply: data.choices[0].message.content })
+      body: JSON.stringify({ reply: clean(data.choices[0].message.content, teaching) || "What." })
     };
   } catch (err) {
     return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
