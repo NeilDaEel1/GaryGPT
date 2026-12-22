@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GaryGPT</title>
+  <style>
+    :root { --bg:#09090b; --surface:#121216; --surface-2:#1c1c22; --border:#27272f; --text:#fafafa; --muted:#a1a1aa; --accent:#3b82f6; --accent-glow:rgba(59,130,246,0.35); --user-bg:#2563eb; --danger:#ef4444; --shimmer-base:#1c1c22; --shimmer-hi:#2e2e38; }
+    body.light { --bg:#f4f4f6; --surface:#ffffff; --surface-2:#e9e9ef; --border:#dcdce2; --text:#111115; --muted:#63636e; --accent:#2563eb; --accent-glow:rgba(37,99,235,0.25); --shimmer-base:#e4e4ea; --shimmer-hi:#ffffff; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif; background:var(--bg); color:var(--text); height:100dvh; display:flex; flex-direction:column; overflow:hidden; transition:background 0.3s,color 0.3s; }
+    header { background:var(--surface); border-bottom:1px solid var(--border); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; z-index:20; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:1rem; }
+    .dot { width:8px; height:8px; border-radius:50%; background:#f59e0b; box-shadow:0 0 8px rgba(245,158,11,0.7); }
+    .tab-bar { position:relative; display:flex; background:var(--surface-2); border:1px solid var(--border); border-radius:999px; padding:3px; }
+    .tab-pill { position:absolute; top:3px; bottom:3px; left:0; width:0; background:var(--accent); border-radius:999px; z-index:0; pointer-events:none; }
+    .tab-btn { position:relative; z-index:1; background:none; border:none; color:var(--muted); font-size:0.82rem; font-weight:500; padding:5px 15px; border-radius:999px; cursor:pointer; transition:color 0.2s; }
+    .tab-btn.active { color:#fff; }
+    .header-actions { display:flex; align-items:center; gap:10px; }
+    .search-wrap { position:relative; display:flex; align-items:center; width:36px; height:36px; background:var(--surface-2); border:1px solid var(--border); border-radius:999px; overflow:hidden; transition:width 0.38s cubic-bezier(0.22,1,0.36,1),border-color 0.2s; }
+    .search-wrap.open { width:200px; border-color:var(--accent); }
+    .search-icon-btn { position:absolute; left:0; width:34px; height:34px; border:none; background:transparent; color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:2; transition:transform 0.38s cubic-bezier(0.22,1,0.36,1),color 0.2s; }
+    .search-wrap.open .search-icon-btn { transform:translateX(162px); color:var(--accent); }
+    .search-input { width:100%; height:100%; border:none; background:transparent; color:var(--text); font-size:0.85rem; padding:0 36px 0 14px; opacity:0; pointer-events:none; outline:none; transition:opacity 0.25s 0.08s; }
+    .search-wrap.open .search-input { opacity:1; pointer-events:auto; }
+    .squash-toggle { position:relative; width:52px; height:28px; background:var(--surface-2); border:1px solid var(--border); border-radius:999px; cursor:pointer; flex-shrink:0; }
+    .squash-knob { position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:999px; background:var(--accent); transition:left 0.36s cubic-bezier(0.34,1.4,0.64,1); }
+    .squash-toggle.on .squash-knob { left:27px; }
+    .squash-knob.stretching { animation:knobSquash 0.36s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes knobSquash { 0%{transform:scale(1,1)} 45%{transform:scale(1.55,0.76)} 80%{transform:scale(0.9,1.06)} 100%{transform:scale(1,1)} }
+    .menu-anchor { position:relative; }
+    .menu-trigger { width:36px; height:36px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .menu-trigger:hover { border-color:var(--accent); }
+    .origin-menu { position:absolute; top:calc(100% + 8px); right:0; width:230px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:8px; box-shadow:0 16px 36px rgba(0,0,0,0.45); transform-origin:top right; transform:scale(0.15); opacity:0; pointer-events:none; transition:transform 0.28s cubic-bezier(0.2,1.25,0.4,1),opacity 0.18s; z-index:50; }
+    .origin-menu.open { transform:scale(1); opacity:1; pointer-events:auto; }
+    .menu-label { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); padding:6px 10px 4px; }
+    .menu-item { width:100%; text-align:left; background:transparent; border:none; color:var(--text); padding:9px 10px; border-radius:8px; font-size:0.86rem; cursor:pointer; display:flex; justify-content:space-between; }
+    .menu-item:hover { background:var(--surface-2); }
+    .hold-btn { position:relative; width:100%; margin-top:4px; padding:10px 12px; border-radius:9px; border:1px solid rgba(239,68,68,0.35); background:rgba(239,68,68,0.08); color:var(--danger); font-size:0.85rem; font-weight:600; cursor:pointer; overflow:hidden; user-select:none; }
+    .hold-fill { position:absolute; inset:0; width:0%; background:var(--danger); z-index:0; pointer-events:none; }
+    .hold-text { position:relative; z-index:1; transition:color 0.15s; }
+    .hold-btn.filling .hold-text { color:#fff; }
+    #chat-scroll { flex:1; overflow-y:auto; padding:24px 16px; scroll-behavior:smooth; }
+    .chat-inner { max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:18px; }
+    .welcome { text-align:center; margin-top:12vh; padding:20px; }
+    .welcome h1 { font-size:1.7rem; margin-bottom:8px; }
+    .welcome p { color:var(--muted); font-size:0.95rem; margin-bottom:22px; }
+    .chips { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+    .chip { background:var(--surface); border:1px solid var(--border); color:var(--muted); padding:8px 14px; border-radius:999px; font-size:0.84rem; cursor:pointer; transition:all 0.15s; }
+    .chip:hover { border-color:var(--accent); color:var(--text); }
+    .msg-row { display:flex; gap:12px; }
+    .msg-row.hidden-by-search { display:none; }
+    .msg-row.user { justify-content:flex-end; }
+    .avatar { width:32px; height:32px; border-radius:9px; background:linear-gradient(135deg,#f59e0b,#ef4444); color:#fff; font-size:0.78rem; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px; }
+    .bubble { position:relative; max-width:82%; padding:13px 17px; border-radius:16px; font-size:0.95rem; line-height:1.6; overflow:hidden; }
+    .msg-row.user .bubble { background:var(--user-bg); color:#fff; border-bottom-right-radius:4px; white-space:pre-wrap; }
+    .msg-row.ai .bubble { background:var(--surface); border:1px solid var(--border); border-bottom-left-radius:4px; }
+    .skeleton-lines { display:flex; flex-direction:column; gap:9px; min-width:210px; padding:4px 0; }
+    .sk-line { height:11px; border-radius:6px; background:linear-gradient(90deg,var(--shimmer-base) 25%,var(--shimmer-hi) 50%,var(--shimmer-base) 75%); background-size:200% 100%; animation:skShimmer 1.3s infinite linear; }
+    .sk-line:nth-child(1) { width:88%; }
+    .sk-line:nth-child(2) { width:52%; }
+    @keyframes skShimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    .handoff-content { clip-path:inset(0 100% 0 0); animation:shimmerReveal 0.55s cubic-bezier(0.22,1,0.36,1) forwards; }
+    .handoff-beam { position:absolute; top:0; bottom:0; width:48px; background:linear-gradient(90deg,transparent,var(--accent-glow),rgba(255,255,255,0.35),transparent); left:-48px; pointer-events:none; animation:beamSweep 0.55s cubic-bezier(0.22,1,0.36,1) forwards; }
+    @keyframes shimmerReveal { 0%{clip-path:inset(0 100% 0 0)} 100%{clip-path:inset(0 0% 0 0)} }
+    @keyframes beamSweep { 0%{left:-48px;opacity:1} 85%{opacity:1} 100%{left:100%;opacity:0} }
+    .bubble p { margin-bottom:10px; }
+    .bubble p:last-child { margin-bottom:0; }
+    .bubble strong { font-weight:700; }
+    .bubble em { font-style:italic; }
+    .bubble code { background:var(--surface-2); padding:2px 6px; border-radius:5px; font-family:ui-monospace,monospace; font-size:0.86em; }
+    .input-area { background:var(--bg); border-top:1px solid var(--border); padding:14px 16px 20px; }
+    .input-box { max-width:760px; margin:0 auto; display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:8px 10px 8px 16px; transition:border-color 0.2s; }
+    .input-box:focus-within { border-color:var(--accent); }
+    textarea { flex:1; background:transparent; border:none; color:var(--text); font-family:inherit; font-size:0.95rem; line-height:1.5; resize:none; max-height:140px; padding:6px 0; outline:none; }
+    .magnetic-zone { padding:6px; margin:-6px; display:flex; align-items:center; justify-content:center; }
+    #send-btn { position:relative; width:44px; height:38px; border-radius:11px; border:none; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; transition:width 0.35s cubic-bezier(0.22,1,0.36,1),height 0.35s cubic-bezier(0.22,1,0.36,1),border-radius 0.35s,background 0.2s,transform 0.18s cubic-bezier(0.22,1,0.36,1); }
+    #send-btn .btn-label { display:flex; align-items:center; justify-content:center; transition:transform 0.18s cubic-bezier(0.22,1,0.36,1),opacity 0.15s; pointer-events:none; }
+    #send-btn.loading { width:116px; height:12px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); cursor:default; transform:translate(0,0)!important; }
+    #send-btn.loading .btn-label { opacity:0; }
+    .progress-track { position:absolute; inset:0; width:0%; background:linear-gradient(90deg,var(--accent),#60a5fa); border-radius:999px; opacity:0; transition:width 0.25s,opacity 0.2s; }
+    #send-btn.loading .progress-track { opacity:1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="dot"></div><span>GaryGPT</span></div>
+    <div class="tab-bar" id="tab-bar">
+      <div class="tab-pill" id="tab-pill"></div>
+      <button class="tab-btn active" data-mode="desk" type="button">Desk</button>
+      <button class="tab-btn" data-mode="chem" type="button">Chem Lab</button>
+    </div>
+    <div class="header-actions">
+      <div class="search-wrap" id="search-wrap">
+        <button class="search-icon-btn" id="search-btn" title="Search chat" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </button>
+        <input type="text" class="search-input" id="search-input" placeholder="Find in chat..." />
+      </div>
+      <button class="squash-toggle" id="theme-toggle" title="Toggle Theme" type="button"><div class="squash-knob" id="squash-knob"></div></button>
+      <div class="menu-anchor">
+        <button class="menu-trigger" id="menu-trigger" title="Options" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+        </button>
+        <div class="origin-menu" id="origin-menu">
+          <div class="menu-label">Class Log</div>
+          <button class="menu-item" id="export-btn" type="button"><span>Export Transcript</span><span>↗</span></button>
+          <div class="menu-label">Reset</div>
+          <button class="hold-btn" id="hold-delete" type="button"><div class="hold-fill" id="hold-fill"></div><span class="hold-text" id="hold-text">Hold to Clear Desk</span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="chat-scroll">
+    <div class="chat-inner" id="chat">
+      <div class="welcome" id="welcome">
+        <h1>What do you want?</h1>
+        <p>Make it quick. I have papers to grade.</p>
+        <div class="chips">
+          <button class="chip" type="button">Do we have a test before break?</button>
+          <button class="chip" type="button">Can you re-explain today's lesson?</button>
+          <button class="chip" type="button">Explain covalent bonds</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="input-area">
+    <form class="input-box" id="form">
+      <textarea id="input" rows="1" placeholder="Ask Mr. Gary..." required></textarea>
+      <div class="magnetic-zone" id="mag-zone">
+        <button id="send-btn" type="submit" aria-label="Send">
+          <div class="progress-track" id="progress-track"></div>
+          <span class="btn-label" id="btn-label">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+          </span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const chatScroll = document.getElementById("chat-scroll");
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const sendBtn = document.getElementById("send-btn");
+    const btnLabel = document.getElementById("btn-label");
+    const progressTrack = document.getElementById("progress-track");
+    let history = [];
+    let currentMode = "desk";
+
+    /* Safe inline formatting (bold, italic, inline code) */
+    function formatReply(raw) {
+      const escaped = raw
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      const formatted = escaped
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      return formatted
+        .split(/\n{2,}/)
+        .map(p => "<p>" + p.replace(/\n/g, "<br>") + "</p>")
+        .join("");
+    }
+
+    /* 1. TOGGLE SQUASH */
+    const themeToggle = document.getElementById("theme-toggle");
+    const squashKnob = document.getElementById("squash-knob");
+    themeToggle.addEventListener("click", () => {
+      themeToggle.classList.toggle("on");
+      document.body.classList.toggle("light");
+      squashKnob.classList.remove("stretching");
+      void squashKnob.offsetWidth;
+      squashKnob.classList.add("stretching");
+    });
+
+    /* 4. TAB PILL GLIDE */
+    const tabPill = document.getElementById("tab-pill");
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    let activeTab = document.querySelector(".tab-btn.active");
+    function initTabPill() {
+      tabPill.style.left = activeTab.offsetLeft + "px";
+      tabPill.style.width = activeTab.offsetWidth + "px";
+    }
+    window.addEventListener("load", initTabPill);
+    window.addEventListener("resize", initTabPill);
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (btn === activeTab) return;
+        const prevLeft = activeTab.offsetLeft, prevRight = prevLeft + activeTab.offsetWidth;
+        const nextLeft = btn.offsetLeft, nextRight = nextLeft + btn.offsetWidth;
+        activeTab.classList.remove("active");
+        btn.classList.add("active");
+        activeTab = btn;
+        currentMode = btn.dataset.mode;
+        const movingRight = nextLeft > prevLeft;
+        tabPill.style.transition = movingRight
+          ? "width 0.24s cubic-bezier(0.22,1,0.36,1), left 0.34s cubic-bezier(0.32,0.72,0,1) 0.06s"
+          : "left 0.24s cubic-bezier(0.22,1,0.36,1), width 0.34s cubic-bezier(0.32,0.72,0,1) 0.06s";
+        if (movingRight) {
+          tabPill.style.width = (nextRight - prevLeft) + "px";
+          requestAnimationFrame(() => { tabPill.style.left = nextLeft + "px"; tabPill.style.width = btn.offsetWidth + "px"; });
+        } else {
+          tabPill.style.left = nextLeft + "px";
+          tabPill.style.width = (prevRight - nextLeft) + "px";
+          requestAnimationFrame(() => { tabPill.style.width = btn.offsetWidth + "px"; });
+        }
+      });
+    });
+
+    /* 8. SEARCH EXPAND */
+    const searchWrap = document.getElementById("search-wrap");
+    const searchBtn = document.getElementById("search-btn");
+    const searchInput = document.getElementById("search-input");
+    searchBtn.addEventListener("click", () => {
+      const opening = !searchWrap.classList.contains("open");
+      searchWrap.classList.toggle("open");
+      if (opening) setTimeout(() => searchInput.focus(), 180);
+      else { searchInput.value = ""; filterMessages(""); }
+    });
+    function filterMessages(query) {
+      const q = query.toLowerCase().trim();
+      document.querySelectorAll(".msg-row").forEach(row => {
+        row.classList.toggle("hidden-by-search", q && !row.textContent.toLowerCase().includes(q));
+      });
+    }
+    searchInput.addEventListener("input", e => filterMessages(e.target.value));
+
+    /* 7. ORIGIN-AWARE MENU */
+    const menuTrigger = document.getElementById("menu-trigger");
+    const originMenu = document.getElementById("origin-menu");
+    menuTrigger.addEventListener("click", e => { e.stopPropagation(); originMenu.classList.toggle("open"); });
+    document.addEventListener("click", e => { if (!originMenu.contains(e.target) && e.target !== menuTrigger) originMenu.classList.remove("open"); });
+    document.getElementById("export-btn").addEventListener("click", () => {
+      if (!history.length) return;
+      const text = history.map(m => (m.role === "user" ? "STUDENT" : "MR. GARY") + ":
+" + m.content).join("
+
+---
+
+");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+      a.download = "garygpt-chat.txt";
+      a.click();
+      originMenu.classList.remove("open");
+    });
+
+    /* 2. HOLD TO CONFIRM */
+    const holdBtn = document.getElementById("hold-delete"), holdFill = document.getElementById("hold-fill"), holdText = document.getElementById("hold-text");
+    let holdProgress = 0, holding = false, holdRaf = null, lastTime = 0;
+    function tickHold(now) {
+      if (!lastTime) lastTime = now;
+      const dt = now - lastTime; lastTime = now;
+      if (holding) {
+        holdProgress = Math.min(1, holdProgress + dt / 950);
+        holdFill.style.width = (holdProgress * 100) + "%";
+        if (holdProgress >= 1) {
+          holding = false; holdProgress = 0; holdFill.style.width = "0%";
+          holdBtn.classList.remove("filling"); holdText.textContent = "Hold to Clear Desk";
+          resetChat(); originMenu.classList.remove("open"); return;
+        }
+        holdRaf = requestAnimationFrame(tickHold);
+      } else {
+        holdProgress = Math.max(0, holdProgress - dt / 420);
+        holdFill.style.width = (holdProgress * 100) + "%";
+        if (holdProgress > 0) holdRaf = requestAnimationFrame(tickHold);
+        else { holdBtn.classList.remove("filling"); holdText.textContent = "Hold to Clear Desk"; lastTime = 0; }
+      }
+    }
+    function startHold(e) { e.preventDefault(); holding = true; lastTime = 0; holdBtn.classList.add("filling"); holdText.textContent = "Keep holding..."; cancelAnimationFrame(holdRaf); holdRaf = requestAnimationFrame(tickHold); }
+    function cancelHold() { if (!holding) return; holding = false; holdText.textContent = "Hold to Clear Desk"; cancelAnimationFrame(holdRaf); holdRaf = requestAnimationFrame(tickHold); }
+    holdBtn.addEventListener("pointerdown", startHold);
+    window.addEventListener("pointerup", cancelHold);
+    holdBtn.addEventListener("pointerleave", cancelHold);
+
+    function resetChat() {
+      history = [];
+      chat.innerHTML = '<div class="welcome" id="welcome"><h1>What do you want?</h1><p>Make it quick. I have papers to grade.</p><div class="chips"><button class="chip" type="button">Do we have a test before break?</button><button class="chip" type="button">Can you re-explain today's lesson?</button><button class="chip" type="button">Explain covalent bonds</button></div></div>';
+      bindChips();
+    }
+
+    /* 3. MAGNETIC BUTTON */
+    const magZone = document.getElementById("mag-zone");
+    magZone.addEventListener("mousemove", e => {
+      if (sendBtn.classList.contains("loading")) return;
+      const rect = sendBtn.getBoundingClientRect();
+      const dx = e.clientX - (rect.left + rect.width / 2), dy = e.clientY - (rect.top + rect.height / 2);
+      sendBtn.style.transform = "translate(" + (dx * 0.28) + "px, " + (dy * 0.28) + "px)";
+      btnLabel.style.transform = "translate(" + (dx * 0.16) + "px, " + (dy * 0.16) + "px)";
+    });
+    magZone.addEventListener("mouseleave", () => { sendBtn.style.transform = "translate(0,0)"; btnLabel.style.transform = "translate(0,0)"; });
+
+    /* 6. BUTTON TO PROGRESS */
+    let progressTimer = null;
+    function setButtonLoading(isLoading) {
+      if (isLoading) {
+        sendBtn.disabled = true; sendBtn.classList.add("loading");
+        let pct = 12; progressTrack.style.width = pct + "%";
+        progressTimer = setInterval(() => { pct = Math.min(90, pct + (90 - pct) * 0.14); progressTrack.style.width = pct + "%"; }, 180);
+      } else {
+        clearInterval(progressTimer); progressTrack.style.width = "100%";
+        setTimeout(() => { sendBtn.classList.remove("loading"); sendBtn.disabled = false; progressTrack.style.width = "0%"; input.focus(); }, 220);
+      }
+    }
+
+    /* 5. SKELETON HANDOFF & CHAT */
+    function scrollBottom() { chatScroll.scrollTop = chatScroll.scrollHeight; }
+    function addUserBubble(text) {
+      const welcome = document.getElementById("welcome"); if (welcome) welcome.remove();
+      const row = document.createElement("div"); row.className = "msg-row user";
+      const bubble = document.createElement("div"); bubble.className = "bubble"; bubble.textContent = text;
+      row.appendChild(bubble); chat.appendChild(row); scrollBottom();
+    }
+    function createSkeletonBubble() {
+      const row = document.createElement("div"); row.className = "msg-row ai";
+      row.innerHTML = '<div class="avatar">MG</div><div class="bubble"><div class="skeleton-lines"><div class="sk-line"></div><div class="sk-line"></div></div></div>';
+      chat.appendChild(row); scrollBottom(); return row.querySelector(".bubble");
+    }
+    function handoffReveal(bubble, markdownText) {
+      const safeHtml = formatReply(markdownText);
+      bubble.innerHTML = '<div class="handoff-content">' + safeHtml + '</div><div class="handoff-beam"></div>';
+      scrollBottom();
+    }
+
+    input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; });
+    input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.dispatchEvent(new Event("submit")); } });
+    function bindChips() { document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { input.value = c.textContent; form.dispatchEvent(new Event("submit")); })); }
+    bindChips();
+
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text || sendBtn.disabled) return;
+      addUserBubble(text); history.push({ role: "user", content: text });
+      input.value = ""; input.style.height = "auto";
+      setButtonLoading(true);
+      const skeletonBubble = createSkeletonBubble();
+      try {
+        const res = await fetch("/.netlify/functions/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history, mode: currentMode }) });
+        const data = await res.json();
+        if (data.reply) { handoffReveal(skeletonBubble, data.reply); history.push({ role: "assistant", content: data.reply }); }
+        else handoffReveal(skeletonBubble, "**Error:** " + (data.error || "Failed to generate reply."));
+      } catch (err) { handoffReveal(skeletonBubble, "**Network error:** Could not reach Netlify function."); }
+      finally { setButtonLoading(false); }
+    });
+  </script>
+</body>
+</html>
