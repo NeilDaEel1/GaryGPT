@@ -1016,11 +1016,12 @@
       try {
         const res = await fetch("/.netlify/functions/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history, mode: currentMode }) });
         const data = await res.json();
-        if (data.reply) { handoffReveal(skeletonRow, data.reply); history.push({ role: "assistant", content: data.reply }); }
-        else handoffReveal(skeletonRow, `**Error:** ${data.error || "Failed to generate reply."}`);
-      } catch (err) { handoffReveal(skeletonRow, "**Network error:** Could not reach Netlify function."); }
+        if (data.reply) { handoffReveal(skeletonRow, data.reply); if (skeletonRow.isConnected) history.push({ role: "assistant", content: data.reply }); }
+        else history.pop(), handoffReveal(skeletonRow, `**Error:** ${data.error || "Failed to generate reply."}`);
+      } catch (err) { history.pop(); handoffReveal(skeletonRow, "**Network error:** Could not reach Netlify function."); }
       finally { setButtonLoading(false); }
     });
   </script>
+  <script src="study.js"></script>
 </body>
 </html>
