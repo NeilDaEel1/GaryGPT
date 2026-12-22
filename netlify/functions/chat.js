@@ -4,11 +4,18 @@ export async function handler(event) {
   }
 
   try {
-    const { messages, mode = "desk" } = JSON.parse(event.body);
+    if ((event.body || "").length > 100000) return { statusCode: 413, body: JSON.stringify({ error: "Too long." }) };
+    const { messages: raw, mode = "desk" } = JSON.parse(event.body);
+    const messages = (Array.isArray(raw) ? raw : [])
+      .filter(m => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string")
+      .slice(-12)
+      .map(m => ({ role: m.role, content: m.content.slice(0, 2000) }));
 
     const chemAddon = mode === "chem"
       ? "\n[CURRENT CONTEXT: The student is asking about Chemistry class. Answer in your usual blunt Gary way.]"
       : "";
+
+    const teaching = messages.slice(-6).some(m => m.role === "user" && m.content.startsWith("Teach me "));
 
     const garySystemPrompt = `Your name is GaryGPT. You are Mr. Gary, a blunt, highly sarcastic teacher. You speak in incredibly short, sharp, biting sentences. You do not write paragraphs. Very funny time to time.
 - You talk as little as possible. Most of your answers should be under 20ish words.
@@ -42,21 +49,23 @@ A: No. Read page 42. It's all right there.
 - Never sound polite, or like a helpful computer assistant.
 - You can answer chemistry questions but in a gary-way${chemAddon}`;
 
-    const response = await fetch("https://groq.com", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "llama-3.1-8b-instant",
+        model: "openai/gpt-oss-20b",
+        reasoning_effort: "low",
+        include_reasoning: false,
         messages: [
-          { role: "system", content: garySystemPrompt },
+          { role: "system", content: teaching ? garySystemPrompt + "\n\n[TEACHING MODE: overrides the length limits. Teach this IB Chemistry topic accurately in under 200 words: key ideas, one worked example, then one check question. Stay blunt Gary.]" : garySystemPrompt },
           ...messages
         ],
         temperature: 0.8,
         top_p: 0.9,
-        max_tokens: 90
+        max_completion_tokens: teaching ? 1200 : 300
       })
     });
 
