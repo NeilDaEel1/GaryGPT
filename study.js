@@ -153,12 +153,18 @@ R3.4|Which is a nucleophile?|OH⁻|H⁺|NO2⁺`.split("\n").map(l => l.split("|"
     form.dispatchEvent(new Event("submit", { cancelable: true }));
   }
   function notes() {
-    body.replaceChildren(...TOPICS.map(t => {
-      const d = el("details"), row = el("div", "row");
-      row.append(button("Quiz me", () => quiz(QUESTIONS.filter(q => q[0] === t[0]))), button("Gary, teach me", () => teach(t)));
-      d.append(el("summary", "", `${t[0]} ${t[1]}`), el("p", "", t[2]), row);
-      return d;
-    }));
+    const out = [];
+    TOPICS.forEach(t => {
+      const group = t[0][0] === "S" ? "Structure" : "Reactivity";
+      if (!out.some(e => e.textContent === group && e.tagName === "H3")) out.push(el("h3", "", group));
+      const d = el("details", "card"), sum = el("summary"), list = el("ul"), row = el("div", "row");
+      sum.append(el("span", "code", t[0]), el("span", "name", t[1]));
+      list.append(...t[2].split(/(?<=\.) /).map(line => el("li", "", line)));
+      row.append(button("Quiz me", () => quiz(QUESTIONS.filter(q => q[0] === t[0]))), button("Gary, teach me", () => teach(t), "primary"));
+      d.append(sum, list, row);
+      out.push(d);
+    });
+    body.replaceChildren(...out);
   }
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -245,9 +251,6 @@ R3.4|Which is a nucleophile?|OH⁻|H⁺|NO2⁺`.split("\n").map(l => l.split("|"
   new MutationObserver(records => records.forEach(r => r.addedNodes.forEach(node => {
     if (!node.classList?.contains("handoff-content")) return;
     typeOut(node);
-    if (node.querySelector(".gary-stamp")) {
-      scroller.classList.remove("shake"); void scroller.offsetWidth; scroller.classList.add("shake");
-    }
   }))).observe(document.getElementById("chat"), { childList: true, subtree: true });
 
   const open = document.getElementById("study-open");
@@ -257,4 +260,63 @@ R3.4|Which is a nucleophile?|OH⁻|H⁺|NO2⁺`.split("\n").map(l => l.split("|"
     open.classList.toggle("weak", Object.values(misses).some(v => v > 0));
   };
   document.getElementById("study").addEventListener("click", flag); flag();
+})();
+
+// nicer chat and study menu styling
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `
+  .msg-row.ai .bubble{box-shadow:0 8px 24px #0003;line-height:1.65;overflow-wrap:anywhere}
+  .bubble p,.bubble ul,.bubble ol,.bubble pre,.bubble table{margin:0 0 10px}
+  .bubble .handoff-content>:last-child{margin-bottom:0}
+  .bubble ul,.bubble ol{padding-left:22px}.bubble li{margin:4px 0}
+  .bubble h1,.bubble h2,.bubble h3{font-size:1rem;margin:12px 0 6px}
+  .bubble code{background:var(--surface-2);padding:2px 6px;border-radius:5px}
+  .bubble pre{overflow-x:auto}.bubble table{display:block;overflow-x:auto;border-collapse:collapse}
+  .bubble th,.bubble td{border:1px solid var(--border-hi);padding:6px 10px}
+  #study{width:min(410px,100%);padding:0 16px 24px;border-radius:0 22px 22px 0}
+  #shade{position:fixed;inset:0;z-index:55;background:#0007;backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .4s}
+  #study.open~#shade{opacity:1;pointer-events:auto}
+  #study .top{position:sticky;top:0;z-index:3;background:var(--surface-solid);padding:16px 0 10px}
+  #study .title{display:flex;justify-content:space-between;align-items:center;font-size:1.2rem;font-weight:800;margin-bottom:12px}
+  #study .tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:0;background:var(--surface-2);border-radius:12px;padding:4px}
+  #study .tabs button{position:relative;z-index:1;background:none;border:0;box-shadow:none;transform:none;font-weight:600;font-size:.82rem}
+  #study .tabs button.on{color:#fff}
+  #study .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:9px;background:var(--accent);transition:transform .45s cubic-bezier(.34,1.4,.64,1)}
+  #study h3{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:18px 4px 8px}
+  #study details.card{border:1px solid var(--border);border-radius:14px;padding:0 14px;margin-bottom:8px;background:var(--surface);transition:border-color .3s,box-shadow .3s,transform .3s}
+  #study details.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  #study details.card[open]{border-color:var(--accent);box-shadow:0 8px 24px var(--accent-glow)}
+  #study summary{display:flex;align-items:center;gap:10px;padding:13px 0;list-style:none;font-weight:600;font-size:.9rem}
+  #study summary::-webkit-details-marker{display:none}
+  #study summary::after{content:"›";margin-left:auto;font-size:1.3rem;color:var(--muted);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+  #study details[open] summary::after{transform:rotate(90deg)}
+  #study .code{flex-shrink:0;font-size:.7rem;font-weight:800;color:#fff;background:var(--accent);border-radius:6px;padding:3px 7px}
+  #study ul{padding-left:18px;font-size:.87rem;line-height:1.55}#study li{margin:6px 0}
+  #study .card .row{padding:4px 0 14px}
+  #study .card .row button{flex:1}
+  #study button.primary{background:var(--accent);color:#fff}
+  #study .opt{padding:13px 14px;border-radius:12px}
+  @media(prefers-reduced-motion:reduce){#shade,#study .pill,#study summary::after,#study details.card{transition:none}}`;
+  document.head.append(css);
+
+  const panel = document.getElementById("study"), tabs = panel.firstElementChild;
+  const buttons = [...tabs.children], close = buttons.pop();
+  const top = document.createElement("div"), title = document.createElement("div"), pill = document.createElement("span");
+  top.className = "top"; title.className = "title"; pill.className = "pill"; tabs.className = "tabs";
+  close.textContent = "✕";
+  title.append("Study desk", close);
+  buttons[1].textContent = "Quiz";
+  buttons.forEach((b, i) => b.addEventListener("click", () => {
+    pill.style.transform = `translateX(${i * 100}%)`;
+    buttons.forEach(x => x.classList.toggle("on", x === b));
+    panel.scrollTop = 0;
+  }));
+  buttons[0].classList.add("on");
+  tabs.prepend(pill); top.append(title, tabs); panel.prepend(top);
+
+  const shade = document.createElement("div"); shade.id = "shade";
+  shade.onclick = () => panel.classList.remove("open");
+  panel.after(shade);
+  addEventListener("keydown", e => { if (e.key === "Escape") panel.classList.remove("open"); });
 })();
