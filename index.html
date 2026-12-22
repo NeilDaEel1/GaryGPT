@@ -706,6 +706,9 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+      .avatar, .gary-crest { background: none; border-radius: 50%; overflow: hidden; }
+    .avatar img, .gary-crest img { width: 100%; height: 100%; object-fit: cover; }
+    .gary-crest { width: 84px; height: 84px; }
   </style>
 </head>
 <body>
@@ -757,7 +760,7 @@
   <main id="chat-scroll">
     <div class="chat-inner" id="chat">
       <div class="welcome" id="welcome">
-        <div class="gary-crest">MG</div>
+        <div class="gary-crest"><img src="gary.png" alt="Mr. Gary"></div>
         <h1>What do you want?</h1>
         <p>Make it quick. I have papers to grade.</p>
         <div class="chips">
@@ -938,7 +941,7 @@
 
     function resetChat() {
       history = [];
-      chat.innerHTML = `<div class="welcome" id="welcome"><div class="gary-crest">MG</div><h1>What do you want?</h1><p>Make it quick. I have papers to grade.</p><div class="chips"><button class="chip" type="button">Do we have a test before break?</button><button class="chip" type="button">Can you re-explain today's lesson?</button><button class="chip" type="button">Explain covalent bonds</button></div></div>`;
+      chat.innerHTML = `<div class="welcome" id="welcome"><div class="gary-crest"><img src="gary.png" alt="Mr. Gary"></div><h1>What do you want?</h1><p>Make it quick. I have papers to grade.</p><div class="chips"><button class="chip" type="button">Do we have a test before break?</button><button class="chip" type="button">Can you re-explain today's lesson?</button><button class="chip" type="button">Explain covalent bonds</button></div></div>`;
       bindChips();
     }
 
@@ -981,7 +984,7 @@
 
     function createSkeletonBubble() {
       const row = document.createElement("div"); row.className = "msg-row ai";
-      row.innerHTML = `<div class="avatar">MG</div><div class="msg-wrap"><div class="bubble"><div class="skeleton-lines"><div class="sk-line"></div><div class="sk-line"></div></div></div><div class="msg-meta"><span>${getTime()}</span><button class="copy-mini" type="button">Copy</button></div></div>`;
+      row.innerHTML = `<div class="avatar"><img src="gary.png" alt="Mr. Gary"></div><div class="msg-wrap"><div class="bubble"><div class="skeleton-lines"><div class="sk-line"></div><div class="sk-line"></div></div></div><div class="msg-meta"><span>${getTime()}</span><button class="copy-mini" type="button">Copy</button></div></div>`;
       chat.appendChild(row); scrollBottom();
       return row;
     }
