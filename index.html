@@ -990,9 +990,7 @@
       const bubble = row.querySelector(".bubble");
       const copyBtn = row.querySelector(".copy-mini");
       const safeHtml = renderMarkdown(markdownText);
-      const isDismissal = /sit down|away from my desk|get out|page 42/i.test(markdownText);
-      const stampHtml = isDismissal ? `<div><span class="gary-stamp">Dismissed</span></div>` : "";
-      bubble.innerHTML = `<div class="handoff-content">${safeHtml}${stampHtml}</div><div class="handoff-beam"></div>`;
+      bubble.innerHTML = `<div class="handoff-content">${safeHtml}</div><div class="handoff-beam"></div>`;
       copyBtn.addEventListener("click", () => {
         navigator.clipboard.writeText(markdownText);
         showToast("Copied Gary's reply");
